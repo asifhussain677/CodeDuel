@@ -1,0 +1,22 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies & build artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.cache/
+.vercel
+
+# OS & logs
+.DS_Store
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+next-env.d.ts
