@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatBlogDate } from "@/lib/blogs";
-import { BASE_RATING } from "@/lib/rating";
+import { BASE_RATING, getRatingTier } from "@/lib/rating";
 import type { BlogCommentWithAuthor, BlogDetail } from "@/lib/queries/blogs";
 import type { Profile } from "@/types/database";
 import { Avatar } from "@/components/Avatar";
@@ -257,13 +257,13 @@ export function BlogDetailClient({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/blogs"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-muted transition-colors duration-150 hover:text-primary"
+          className="inline-flex items-center gap-1.5 font-mono text-sm text-muted transition-colors duration-150 hover:text-primary"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           All posts
         </Link>
 
@@ -271,7 +271,7 @@ export function BlogDetailClient({
           <div className="flex items-center gap-2">
             <Link
               href={`/blogs/${blog.id}/edit`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-primary transition-colors duration-150 hover:border-border-strong hover:bg-elevated"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-primary transition-colors duration-150 hover:border-border-strong hover:bg-elevated"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
               Edit
@@ -283,7 +283,7 @@ export function BlogDetailClient({
                   type="button"
                   disabled={deletingBlog}
                   onClick={handleDeleteBlog}
-                  className="inline-flex items-center gap-1 rounded-md bg-verdict-wa px-2.5 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-verdict-wa/90 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md bg-verdict-wa px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-verdict-wa/90 disabled:opacity-50 cursor-pointer"
                 >
                   {deletingBlog && (
                     <Loader2
@@ -297,7 +297,7 @@ export function BlogDetailClient({
                   type="button"
                   disabled={deletingBlog}
                   onClick={() => setDeleteConfirming(false)}
-                  className="rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-muted hover:text-primary cursor-pointer"
+                  className="rounded-md border border-border-subtle bg-surface px-3 py-1.5 text-sm font-medium text-muted hover:text-primary cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -306,7 +306,7 @@ export function BlogDetailClient({
               <button
                 type="button"
                 onClick={() => setDeleteConfirming(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors duration-150 hover:border-verdict-wa/50 hover:text-verdict-wa cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:border-verdict-wa/50 hover:text-verdict-wa cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Delete
@@ -317,7 +317,7 @@ export function BlogDetailClient({
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-verdict-wa/40 bg-verdict-wa/10 p-3 text-xs text-verdict-wa">
+        <div className="flex items-start gap-2 rounded-md border border-verdict-wa/40 bg-verdict-wa/10 p-3 text-sm text-verdict-wa">
           <AlertCircle
             className="mt-0.5 h-4 w-4 shrink-0"
             strokeWidth={1.75}
@@ -326,28 +326,37 @@ export function BlogDetailClient({
         </div>
       )}
 
-      <article className="rounded-lg border border-border-subtle bg-surface">
-        <div className="border-b border-border-subtle px-5 py-4">
-          <h1 className="text-xl font-semibold tracking-tight text-primary">
+      <article className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+        <div className="border-b border-border-subtle px-5 py-5">
+          <h1 className="text-2xl font-semibold tracking-tight text-primary">
             {blog.title}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
               <Link href={`/profile/${authorName}`}>
                 <Avatar
                   username={authorName}
                   avatarUrl={blog.author?.avatar_url}
-                  size="sm"
+                  size="md"
                 />
               </Link>
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm text-muted">
                 <Link
                   href={`/profile/${authorName}`}
                   className="font-medium text-primary hover:underline"
                 >
                   @{authorName}
                 </Link>
+                <span
+                  style={{
+                    color: getRatingTier(blog.author?.rating ?? BASE_RATING)
+                      .colorHex,
+                  }}
+                  className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 text-[11px] font-semibold"
+                >
+                  {getRatingTier(blog.author?.rating ?? BASE_RATING).title}
+                </span>
                 <span className="tabular-nums text-amber-accent">
                   {blog.author?.rating ?? BASE_RATING}
                 </span>
@@ -495,6 +504,8 @@ export function BlogDetailClient({
           ) : (
             sortedComments.map((comment) => {
               const commentUser = comment.author?.username ?? "player";
+              const commentRating = comment.author?.rating ?? BASE_RATING;
+              const commentTier = getRatingTier(commentRating);
               const isOwner = currentUserId === comment.author_id;
               const isEditing = editingCommentId === comment.id;
               const isPostAuthor = comment.author_id === blog.author_id;
@@ -502,7 +513,7 @@ export function BlogDetailClient({
               return (
                 <div key={comment.id} className="px-5 py-4">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <Link href={`/profile/${commentUser}`}>
                         <Avatar
                           username={commentUser}
@@ -517,14 +528,18 @@ export function BlogDetailClient({
                         >
                           @{commentUser}
                         </Link>
+                        <span
+                          style={{ color: commentTier.colorHex }}
+                          className="text-[11px] font-medium"
+                        >
+                          {commentTier.title}
+                        </span>
                         {isPostAuthor && (
                           <span className="rounded border border-amber-accent/40 bg-amber-accent/10 px-1.5 py-0.5 text-[10px] text-amber-accent">
                             OP
                           </span>
                         )}
-                        <span className="tabular-nums">
-                          {comment.author?.rating ?? BASE_RATING}
-                        </span>
+                        <span className="tabular-nums">{commentRating}</span>
                         <span>·</span>
                         <span className="tabular-nums">
                           {formatBlogDate(comment.created_at)}

@@ -18,6 +18,11 @@ export function NavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
         ]
       : []),
     {
+      href: "/leaderboard",
+      label: "Ranks",
+      active: pathname.startsWith("/leaderboard"),
+    },
+    {
       href: "/blogs",
       label: "Discuss",
       active: pathname.startsWith("/blogs"),

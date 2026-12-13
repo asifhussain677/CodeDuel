@@ -7,9 +7,11 @@ import type { AppConfig } from "./config.js";
 import { createAuthMiddleware } from "./middleware/auth.js";
 import type { LeetCodeClient } from "./services/leetcode.js";
 import type { MatchManager } from "./services/matchManager.js";
+import { MatchmakingQueue } from "./services/matchmaking.js";
 import { createVerifyRouter } from "./routes/verify.js";
 import { createChallengesRouter } from "./routes/challenges.js";
 import { createMatchesRouter } from "./routes/matches.js";
+import { createMatchmakingRouter } from "./routes/matchmaking.js";
 
 function createLimiter(windowMs: number, limit: number) {
   return rateLimit({
@@ -26,16 +28,26 @@ export function createApp({
   supabase,
   leetcode,
   matchManager,
+  matchmaking,
 }: {
   config: AppConfig;
   supabase: SupabaseClient;
   leetcode: LeetCodeClient;
   matchManager: MatchManager;
+  matchmaking?: MatchmakingQueue;
 }) {
   const app = express();
   const requireAuth = createAuthMiddleware(supabase, {
     supabaseUrl: config.supabaseUrl,
   });
+  const matchmakingQueue =
+    matchmaking ??
+    new MatchmakingQueue({
+      supabase,
+      leetcode,
+      matchManager,
+      maxActiveDuels: config.maxActiveDuels,
+    });
 
   app.disable("x-powered-by");
   if (config.trustProxy > 0) {
@@ -72,16 +84,25 @@ export function createApp({
   const verifyLimiter = createLimiter(15 * 60_000, 10);
   const challengeLimiter = createLimiter(5 * 60_000, 30);
   const matchLimiter = createLimiter(5 * 60_000, 60);
+  const matchmakingLimiter = createLimiter(60_000, 60);
 
   app.use("/api", globalApiLimiter);
 
   app.get("/api/health", (_req, res) => {
-    res.json({
+    const base = {
       status: "ok",
       activeMatches: matchManager.getActiveMatchCount(),
       maxActiveMatches: config.maxActiveDuels,
+    };
+    if (config.nodeEnv === "production") {
+      res.json(base);
+      return;
+    }
+    res.json({
+      ...base,
       catalog: leetcode.getCatalogCounts(),
       leetcode: leetcode.getRateLimitStatus(),
+      matchmaking: matchmakingQueue.getQueuedCounts(),
     });
   });
 
@@ -105,6 +126,11 @@ export function createApp({
     "/api/matches",
     matchLimiter,
     createMatchesRouter(supabase, matchManager, requireAuth)
+  );
+  app.use(
+    "/api/matchmaking",
+    matchmakingLimiter,
+    createMatchmakingRouter(matchmakingQueue, requireAuth)
   );
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

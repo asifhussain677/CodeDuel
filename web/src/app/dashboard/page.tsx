@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithProfile } from "@/lib/queries/auth";
 import { OpponentSearch } from "@/components/OpponentSearch";
+import { QuickMatchCard } from "@/components/QuickMatchCard";
 import { ChallengeCenter } from "@/components/ChallengeCenter";
 import { ArenaCapacityBadge } from "@/components/ArenaCapacityBadge";
 import { BASE_RATING, getRatingTier } from "@/lib/rating";
@@ -154,7 +155,8 @@ export default async function DashboardPage() {
       ) : null}
 
       <div className="mt-7 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="space-y-6 lg:col-span-8">
+          <QuickMatchCard />
           <OpponentSearch />
         </div>
         <div className="lg:col-span-4">

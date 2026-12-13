@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Swords, Clock, Check, X, AlertCircle, Loader2 } from "lucide-react";
 import { useArena } from "@/components/RealtimeArenaProvider";
 import {
@@ -8,6 +8,7 @@ import {
   formatCountdown,
 } from "@/components/DifficultyBadge";
 import { BASE_RATING } from "@/lib/rating";
+import { playSound } from "@/lib/sound";
 
 export function IncomingChallengePopup() {
   const {
@@ -18,6 +19,28 @@ export function IncomingChallengePopup() {
   } = useArena();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const seenChallengeIdsRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    const currentIds = new Set(incomingChallenges.map((c) => c.id));
+    if (seenChallengeIdsRef.current === null) {
+      seenChallengeIdsRef.current = currentIds;
+      return;
+    }
+
+    let hasNewInvite = false;
+    for (const id of currentIds) {
+      if (!seenChallengeIdsRef.current.has(id)) {
+        hasNewInvite = true;
+        break;
+      }
+    }
+    seenChallengeIdsRef.current = currentIds;
+
+    if (hasNewInvite) {
+      playSound("invite");
+    }
+  }, [incomingChallenges]);
 
   if (incomingChallenges.length === 0) {
     return null;

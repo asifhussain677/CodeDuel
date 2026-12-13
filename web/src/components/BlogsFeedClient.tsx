@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatBlogDate, stripMarkdownSnippet } from "@/lib/blogs";
-import { BASE_RATING } from "@/lib/rating";
+import { BASE_RATING, getRatingTier } from "@/lib/rating";
 import type { BlogFeedItem } from "@/lib/queries/blogs";
 import { Avatar } from "@/components/Avatar";
 
@@ -178,27 +178,27 @@ export function BlogsFeedClient({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-5">
         <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold tracking-tight text-primary">
+          <h1 className="text-2xl font-semibold tracking-tight text-primary">
             Discuss
           </h1>
-          <span className="font-mono text-xs tabular-nums text-muted">
+          <span className="rounded-md border border-border-subtle bg-canvas px-2.5 py-0.5 font-mono text-xs tabular-nums text-muted">
             {filteredPosts.length} posts
           </span>
         </div>
 
         <Link
           href={currentUserId ? "/blogs/new" : "/login?next=/blogs/new"}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover"
         >
-          <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+          <Plus className="h-4 w-4" strokeWidth={2} />
           New post
         </Link>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-12">
+      <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-9">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center rounded-md border border-border-subtle bg-surface p-0.5 font-mono text-xs">
@@ -209,7 +209,7 @@ export function BlogsFeedClient({
                     key={opt.key}
                     type="button"
                     onClick={() => setSortBy(opt.key)}
-                    className={`rounded px-2.5 py-1 transition-colors duration-150 cursor-pointer ${
+                    className={`rounded px-3 py-1.5 transition-colors duration-150 cursor-pointer ${
                       active
                         ? "bg-elevated font-semibold text-primary"
                         : "text-muted hover:text-primary"
@@ -221,9 +221,9 @@ export function BlogsFeedClient({
               })}
             </div>
 
-            <div className="relative w-full sm:w-72">
+            <div className="relative w-full sm:w-80">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                 strokeWidth={1.75}
               />
               <input
@@ -231,7 +231,7 @@ export function BlogsFeedClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search title, company, role, tag..."
-                className="h-8 w-full rounded-md border border-border-subtle bg-surface pl-8 pr-8 text-xs text-primary placeholder-muted/60 outline-none transition-colors duration-150 focus:border-border-strong"
+                className="h-10 w-full rounded-md border border-border-subtle bg-surface pl-9 pr-9 text-sm text-primary placeholder-muted/60 outline-none transition-colors duration-150 focus:border-border-strong"
               />
               {query && (
                 <button
@@ -240,7 +240,7 @@ export function BlogsFeedClient({
                   aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-primary cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
               )}
             </div>
@@ -298,14 +298,16 @@ export function BlogsFeedClient({
             ) : (
               filteredPosts.map((post) => {
                 const authorName = post.author?.username ?? "player";
-                const excerpt = stripMarkdownSnippet(post.content, 150);
+                const authorRating = post.author?.rating ?? BASE_RATING;
+                const authorTier = getRatingTier(authorRating);
+                const excerpt = stripMarkdownSnippet(post.content, 160);
 
                 return (
                   <article
                     key={post.id}
-                    className="flex items-start justify-between gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-elevated/50"
+                    className="flex items-start justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-elevated/50"
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
                       <Link
                         href={`/profile/${authorName}`}
                         className="mt-0.5 shrink-0"
@@ -313,7 +315,7 @@ export function BlogsFeedClient({
                         <Avatar
                           username={authorName}
                           avatarUrl={post.author?.avatar_url}
-                          size="sm"
+                          size="md"
                         />
                       </Link>
 
@@ -321,7 +323,7 @@ export function BlogsFeedClient({
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/blogs/${post.id}`}
-                            className="text-sm font-semibold text-primary transition-colors duration-150 hover:text-amber-accent"
+                            className="text-base font-semibold text-primary transition-colors duration-150 hover:text-amber-accent"
                           >
                             {post.title}
                           </Link>
@@ -337,34 +339,40 @@ export function BlogsFeedClient({
                                     : post.company!
                                 )
                               }
-                              className="rounded-md border border-amber-accent/30 bg-amber-accent/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-accent transition-colors duration-150 hover:bg-amber-accent/20 cursor-pointer"
+                              className="rounded-md border border-amber-accent/30 bg-amber-accent/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-accent transition-colors duration-150 hover:bg-amber-accent/20 cursor-pointer"
                             >
                               {post.company}
                             </button>
                           )}
 
                           {post.role && (
-                            <span className="rounded-md border border-border-subtle bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                            <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-muted">
                               {post.role}
                             </span>
                           )}
                         </div>
 
                         {excerpt && (
-                          <p className="line-clamp-1 text-xs text-muted">
+                          <p className="line-clamp-1 text-sm text-muted">
                             {excerpt}
                           </p>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-muted">
                           <Link
                             href={`/profile/${authorName}`}
                             className="hover:text-primary hover:underline"
                           >
                             @{authorName}
                           </Link>
+                          <span
+                            style={{ color: authorTier.colorHex }}
+                            className="text-[11px] font-medium"
+                          >
+                            {authorTier.title}
+                          </span>
                           <span className="tabular-nums text-amber-accent">
-                            {post.author?.rating ?? BASE_RATING}
+                            {authorRating}
                           </span>
                           <span>·</span>
                           <span className="tabular-nums">

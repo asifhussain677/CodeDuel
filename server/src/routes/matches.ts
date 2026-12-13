@@ -13,7 +13,7 @@ export function createMatchesRouter(
 ): Router {
   const router = Router();
 
-  router.get("/:id", async (req, res) => {
+  router.get("/:id", requireAuth, async (req, res) => {
     const matchId = String(req.params.id);
     if (!uuidSchema.safeParse(matchId).success) {
       res.status(400).json({ error: "Invalid match ID" });

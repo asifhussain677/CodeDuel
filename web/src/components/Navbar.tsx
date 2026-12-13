@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUserWithProfile } from "@/lib/queries/auth";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SoundToggle } from "@/components/SoundToggle";
 import { NavLinks } from "@/components/NavLinks";
 
 export async function Navbar() {
@@ -23,6 +24,7 @@ export async function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <SoundToggle />
           <ThemeToggle />
 
           {isLoggedIn && profile ? (

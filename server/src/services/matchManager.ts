@@ -84,6 +84,10 @@ export class MatchManager {
     return this.tracked.size;
   }
 
+  isTrackingMatch(matchId: string): boolean {
+    return this.tracked.has(matchId);
+  }
+
   private scheduleNextPoll(matchId: string): void {
     const entry = this.tracked.get(matchId);
     if (!entry) return;

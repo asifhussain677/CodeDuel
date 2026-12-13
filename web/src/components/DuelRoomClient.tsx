@@ -12,12 +12,14 @@ import {
   Loader2,
   RefreshCw,
   RotateCcw,
+  Share2,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { engineFetch } from "@/lib/engine";
 import { formatCountdown, formatSolveElapsed } from "@/lib/scoring";
 import { getRatingTier } from "@/lib/rating";
+import { playSound } from "@/lib/sound";
 import { useArena } from "@/components/RealtimeArenaProvider";
 import { Avatar } from "@/components/Avatar";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
@@ -101,12 +103,16 @@ export function DuelRoomClient({
   );
   const clockOffsetRef = useRef<number>(0);
   const timeoutSyncTriggeredRef = useRef(false);
+  const prevSolveCountRef = useRef<number | null>(null);
+  const warnedRef = useRef(false);
+  const prevStatusRef = useRef<Match["status"]>(initialMatch.status);
 
   const [polling, setPolling] = useState(false);
   const [pollCooldownUntil, setPollCooldownUntil] = useState(0);
   const [forfeitConfirming, setForfeitConfirming] = useState(false);
   const [forfeiting, setForfeiting] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
+  const [copiedResult, setCopiedResult] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isParticipant =
@@ -154,7 +160,8 @@ export function DuelRoomClient({
 
     async function syncFromEngine() {
       const res = await engineFetch<MatchStatePayload>(
-        `/api/matches/${encodeURIComponent(initialMatch.id)}`
+        `/api/matches/${encodeURIComponent(initialMatch.id)}`,
+        { requireAuth: true }
       );
       if (!cancelled && res.ok && res.data) {
         clockOffsetRef.current = Date.parse(res.data.serverNow) - Date.now();
@@ -218,7 +225,8 @@ export function DuelRoomClient({
     timeoutSyncTriggeredRef.current = true;
     const timer = setTimeout(async () => {
       const res = await engineFetch<MatchStatePayload>(
-        `/api/matches/${encodeURIComponent(match.id)}`
+        `/api/matches/${encodeURIComponent(match.id)}`,
+        { requireAuth: true }
       );
       if (res.ok && res.data) {
         setMatch(res.data.match);
@@ -246,6 +254,42 @@ export function DuelRoomClient({
   );
 
   const remainingMs = Math.max(0, endsAtMs - serverNowMs);
+
+  useEffect(() => {
+    if (prevSolveCountRef.current === null) {
+      prevSolveCountRef.current = solves.length;
+      return;
+    }
+    if (solves.length > prevSolveCountRef.current) {
+      playSound("ac");
+    }
+    prevSolveCountRef.current = solves.length;
+  }, [solves.length]);
+
+  useEffect(() => {
+    if (
+      match.status === "active" &&
+      remainingMs > 0 &&
+      remainingMs <= 60_000 &&
+      !warnedRef.current
+    ) {
+      warnedRef.current = true;
+      playSound("warning");
+    }
+  }, [match.status, remainingMs]);
+
+  useEffect(() => {
+    const prevStatus = prevStatusRef.current;
+    prevStatusRef.current = match.status;
+    if (prevStatus === "active" && match.status === "completed" && isParticipant) {
+      if (!match.is_draw && match.winner_id === currentUserId) {
+        playSound("victory");
+      } else if (!match.is_draw) {
+        playSound("defeat");
+      }
+    }
+  }, [match.status, match.winner_id, match.is_draw, isParticipant, currentUserId]);
+
   const clockClass =
     match.status !== "active"
       ? "text-muted"
@@ -394,6 +438,36 @@ export function DuelRoomClient({
     }
   }
 
+  async function handleCopyResult() {
+    const line1 = `CodeDuel · @${player1.username} ${match.player1_score} - ${match.player2_score} @${player2.username}`;
+    const line2Parts = [verdictTitle];
+    if (endReasonLabel) line2Parts.push(endReasonLabel);
+    if (isParticipant) {
+      const myDelta = currentUserId === player1.id ? p1Delta : p2Delta;
+      if (myDelta) line2Parts.push(`Elo ${myDelta.text}`);
+    }
+    const boardSummary = sortedProblems
+      .map((p) => {
+        const s1 = solveLookup.has(`${player1.id}:${p.title_slug}`);
+        const s2 = solveLookup.has(`${player2.id}:${p.title_slug}`);
+        return `Q${p.slot} (${p.difficulty[0]}): ${s1 ? "AC" : "-"} / ${s2 ? "AC" : "-"}`;
+      })
+      .join(" | ");
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : "";
+    const text = [line1, line2Parts.join(" · "), boardSummary, shareUrl]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedResult(true);
+      setTimeout(() => setCopiedResult(false), 2000);
+    } catch {
+      setActionError("Copy failed — copy the match URL from your address bar.");
+    }
+  }
+
   const p1Delta = formatDelta(
     match.player1_rating_before,
     match.player1_rating_after
@@ -468,6 +542,11 @@ export function DuelRoomClient({
           ) : (
             <span className="rounded bg-elevated px-2 py-0.5 text-xs font-semibold text-muted">
               CANCELLED
+            </span>
+          )}
+          {match.status === "active" && !isParticipant && (
+            <span className="rounded bg-elevated px-2 py-0.5 text-xs font-medium text-muted">
+              Spectating
             </span>
           )}
         </div>
@@ -635,6 +714,22 @@ export function DuelRoomClient({
                   Rematch
                 </button>
               ))}
+
+            <button
+              type="button"
+              onClick={handleCopyResult}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-3.5 py-2 text-xs font-medium text-muted transition-colors duration-150 hover:border-border-strong hover:text-primary sm:text-sm cursor-pointer"
+            >
+              {copiedResult ? (
+                <Check
+                  className="h-4 w-4 text-verdict-ac"
+                  strokeWidth={1.75}
+                />
+              ) : (
+                <Share2 className="h-4 w-4" strokeWidth={1.75} />
+              )}
+              {copiedResult ? "Copied" : "Copy result"}
+            </button>
 
             <Link
               href="/profile"
