@@ -203,9 +203,6 @@ export function LeetCodeVerifyPanel({
               <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
             </a>
           </div>
-          <span className="font-mono text-[11px] text-muted">
-            Ready for ranked duels
-          </span>
         </div>
       ) : (
         <div className="max-w-2xl space-y-4 rounded-lg border border-border-subtle bg-surface p-4">

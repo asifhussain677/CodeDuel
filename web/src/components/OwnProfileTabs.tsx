@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BarChart3, SlidersHorizontal } from "lucide-react";
 import { ProfileHeader, computePeakRating } from "@/components/ProfileView";
 import { RatingGraph } from "@/components/RatingGraph";
 import { MatchHistoryTable } from "@/components/MatchHistoryTable";
@@ -28,6 +29,7 @@ export function OwnProfileTabs({
       <ProfileHeader
         profile={profile}
         peakRating={peakRating}
+        matches={matches}
         isOwnProfile={true}
         onVerifyClick={() => setTab("settings")}
       />
@@ -36,23 +38,25 @@ export function OwnProfileTabs({
         <button
           type="button"
           onClick={() => setTab("overview")}
-          className={`-mb-px border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
             tab === "overview"
               ? "border-primary text-primary"
               : "border-transparent text-muted hover:text-primary"
           }`}
         >
-          Overview
+          <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span>Overview</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("settings")}
-          className={`-mb-px inline-flex items-center gap-2 border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
+          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2.5 transition-colors duration-150 cursor-pointer ${
             tab === "settings"
               ? "border-primary text-primary"
               : "border-transparent text-muted hover:text-primary"
           }`}
         >
+          <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Settings</span>
           {!profile.leetcode_verified && (
             <span

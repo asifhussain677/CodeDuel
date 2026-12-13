@@ -37,11 +37,26 @@ export function MatchHistoryTable({
 }) {
   const [filter, setFilter] = useState<ResultFilter>("all");
 
-  const filteredMatches = useMemo(() => {
-    if (filter === "all") return matches;
-    return matches.filter(
-      (match) => getMatchResultKey(match, profileId) === filter
-    );
+  const { counts, filteredMatches } = useMemo(() => {
+    const bucketCounts: Record<ResultFilter, number> = {
+      all: matches.length,
+      win: 0,
+      loss: 0,
+      draw: 0,
+    };
+    const filtered: MatchWithOpponent[] = [];
+
+    for (const match of matches) {
+      const key = getMatchResultKey(match, profileId);
+      if (key === "win" || key === "loss" || key === "draw") {
+        bucketCounts[key] += 1;
+      }
+      if (filter === "all" || key === filter) {
+        filtered.push(match);
+      }
+    }
+
+    return { counts: bucketCounts, filteredMatches: filtered };
   }, [matches, profileId, filter]);
 
   return (
@@ -64,27 +79,34 @@ export function MatchHistoryTable({
                 key={opt.key}
                 type="button"
                 onClick={() => setFilter(opt.key)}
-                className={`rounded px-2.5 py-1 transition-colors duration-150 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors duration-150 cursor-pointer ${
                   active
                     ? "bg-elevated font-semibold text-primary"
                     : "text-muted hover:text-primary"
                 }`}
               >
-                {opt.label}
+                <span>{opt.label}</span>
+                <span
+                  className={`text-[10px] tabular-nums ${
+                    active ? "text-primary/80" : "text-muted/70"
+                  }`}
+                >
+                  {counts[opt.key]}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="rounded-lg border border-border-subtle bg-surface">
+      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
         <div className="hidden h-9 grid-cols-12 items-center border-b border-border-subtle px-3 font-mono text-[11px] uppercase tracking-wider text-muted sm:grid">
           <div className="col-span-2">Result</div>
           <div className="col-span-3">Opponent</div>
-          <div className="col-span-2 text-right">Score</div>
+          <div className="col-span-2 text-center">Solves</div>
+          <div className="col-span-1 text-right">Score</div>
           <div className="col-span-2 text-right">Delta</div>
           <div className="col-span-2 text-right">Date</div>
-          <div className="col-span-1 text-right">Board</div>
         </div>
 
         <div className="divide-y divide-border-subtle">
@@ -113,7 +135,10 @@ export function MatchHistoryTable({
                 : match.player2_rating_after;
               const delta =
                 ratingAfter !== null ? ratingAfter - ratingBefore : null;
+              const isUnratedForfeit =
+                match.end_reason === "forfeit" && delta === 0;
 
+              const solvedSlots = new Set(match.mySolves.map((s) => s.slot));
               const resultKey = getMatchResultKey(match, profileId);
               const resultLabel =
                 resultKey === "win"
@@ -123,41 +148,89 @@ export function MatchHistoryTable({
                   : resultKey === "draw"
                   ? "DRAW"
                   : "LIVE";
-              const resultClass =
+              const resultPillClass =
                 resultKey === "win"
-                  ? "text-verdict-ac"
+                  ? "bg-verdict-ac/15 text-verdict-ac"
                   : resultKey === "loss"
-                  ? "text-verdict-wa"
+                  ? "bg-verdict-wa/15 text-verdict-wa"
                   : resultKey === "draw"
-                  ? "text-muted"
-                  : "text-amber-accent";
+                  ? "bg-elevated text-muted"
+                  : "bg-amber-accent/15 text-amber-accent";
+
+              const dateLabel = SHORT_DATE.format(new Date(match.created_at));
 
               return (
                 <div
                   key={match.id}
-                  className="grid min-h-[48px] grid-cols-12 items-center px-3 py-2 font-mono text-xs transition-colors duration-150 hover:bg-elevated/60"
+                  className="grid min-h-[48px] grid-cols-12 items-center gap-x-2 px-3 py-2 font-mono text-xs transition-colors duration-150 hover:bg-elevated/60"
                 >
-                  <div className={`col-span-2 font-semibold ${resultClass}`}>
-                    {resultLabel}
+                  <div className="col-span-2 flex items-center gap-1.5">
+                    <span
+                      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${resultPillClass}`}
+                    >
+                      {resultLabel}
+                    </span>
                   </div>
-                  <div className="col-span-4 truncate sm:col-span-3">
-                    {match.opponent ? (
-                      <Link
-                        href={`/profile/${match.opponent.username}`}
-                        className="text-primary hover:underline"
-                      >
-                        @{match.opponent.username}
-                      </Link>
-                    ) : (
-                      <span className="text-muted">unknown</span>
-                    )}
+
+                  <div className="col-span-5 min-w-0 sm:col-span-3">
+                    <div className="flex items-center gap-1.5 truncate">
+                      {match.opponent ? (
+                        <Link
+                          href={`/profile/${match.opponent.username}`}
+                          className="truncate text-primary hover:underline"
+                        >
+                          @{match.opponent.username}
+                        </Link>
+                      ) : (
+                        <span className="text-muted">unknown</span>
+                      )}
+                      {match.opponent && (
+                        <span className="hidden text-[11px] tabular-nums text-muted md:inline">
+                          {match.opponent.rating}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[10px] tabular-nums text-muted sm:hidden">
+                      {dateLabel}
+                    </div>
                   </div>
-                  <div className="col-span-2 text-right tabular-nums text-primary">
+
+                  <div
+                    className="hidden items-center justify-center gap-1.5 sm:col-span-2 sm:flex"
+                    aria-label="Problems solved"
+                  >
+                    {([1, 2, 3] as const).map((slot) => {
+                      const problem = match.problems.find(
+                        (p) => p.slot === slot
+                      );
+                      const solved = solvedSlots.has(slot);
+                      return (
+                        <span
+                          key={slot}
+                          title={
+                            problem
+                              ? `Q${slot}: ${problem.title} (${
+                                  solved ? "Solved" : "Unsolved"
+                                })`
+                              : `Q${slot}`
+                          }
+                          className={`h-2 w-2 rounded-full ${
+                            solved ? "bg-verdict-ac" : "bg-border-strong/70"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="col-span-2 text-right tabular-nums text-primary sm:col-span-1">
                     {myScore}-{oppScore}
                   </div>
+
                   <div className="col-span-2 text-right tabular-nums">
                     {delta === null ? (
                       <span className="text-muted">—</span>
+                    ) : isUnratedForfeit ? (
+                      <span className="text-[11px] text-muted">Unrated</span>
                     ) : (
                       <span
                         className={
@@ -172,10 +245,11 @@ export function MatchHistoryTable({
                       </span>
                     )}
                   </div>
-                  <div className="hidden text-right tabular-nums text-muted sm:col-span-2 sm:block">
-                    {SHORT_DATE.format(new Date(match.created_at))}
-                  </div>
-                  <div className="col-span-2 text-right sm:col-span-1">
+
+                  <div className="col-span-1 flex items-center justify-end gap-3 sm:col-span-2">
+                    <span className="hidden tabular-nums text-muted sm:inline">
+                      {dateLabel}
+                    </span>
                     <Link
                       href={`/duel/${match.id}`}
                       className="text-muted transition-colors duration-150 hover:text-primary hover:underline"

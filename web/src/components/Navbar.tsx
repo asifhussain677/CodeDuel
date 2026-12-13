@@ -10,11 +10,11 @@ export async function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border-subtle bg-canvas/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-12 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-5">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="flex items-center gap-3 sm:gap-6">
           <Link
             href={isLoggedIn ? "/dashboard" : "/"}
-            className="font-mono text-sm font-semibold tracking-tight text-primary transition-colors duration-150 hover:opacity-80"
+            className="font-mono text-base font-semibold tracking-tight text-primary transition-colors duration-150 hover:opacity-80"
           >
             CodeDuel
           </Link>
@@ -22,17 +22,17 @@ export async function Navbar() {
           <NavLinks isLoggedIn={isLoggedIn} />
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
           {isLoggedIn && profile ? (
             <>
               <Link
                 href="/profile"
-                className="flex items-center gap-2 rounded-md px-2 py-1 font-mono text-xs transition-colors duration-150 hover:bg-surface"
+                className="hidden items-center gap-2 rounded-md px-2.5 py-1.5 font-mono text-sm transition-colors duration-150 hover:bg-surface sm:flex"
               >
                 <span className="text-primary">@{profile.username}</span>
-                <span className="tabular-nums text-amber-accent">
+                <span className="font-semibold tabular-nums text-amber-accent">
                   {profile.rating}
                 </span>
               </Link>
@@ -44,13 +44,13 @@ export async function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="rounded-md px-2.5 py-1 text-xs font-medium text-muted transition-colors duration-150 hover:text-primary"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:text-primary"
               >
                 Sign in
               </Link>
               <Link
                 href="/register"
-                className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover"
+                className="rounded-md bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover"
               >
                 Register
               </Link>

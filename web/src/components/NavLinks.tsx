@@ -34,12 +34,12 @@ export function NavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
   ];
 
   return (
-    <nav className="flex items-center gap-1">
+    <nav className="flex items-center gap-1.5">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
-          className={`rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ${
+          className={`rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ${
             item.active
               ? "bg-elevated font-semibold text-primary"
               : "font-medium text-muted hover:bg-surface hover:text-primary"

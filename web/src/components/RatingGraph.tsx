@@ -42,7 +42,7 @@ export function RatingGraph({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
 
-  const { points, completedCount, peakRating } = useMemo(() => {
+  const { points, completedCount } = useMemo(() => {
     const completed = [...matches]
       .filter(
         (m) =>
@@ -99,19 +99,18 @@ export function RatingGraph({
       }
     }
 
-    const peak = Math.max(
-      currentRating || BASE_RATING,
-      ...built.map((p) => p.rating)
-    );
-
     return {
       points: built,
       completedCount: completed.length,
-      peakRating: peak,
     };
   }, [matches, profileId, currentRating]);
 
-  const tier = getRatingTier(currentRating);
+  const firstRating = points[0]?.rating ?? (currentRating || BASE_RATING);
+  const lastRating = points[points.length - 1]?.rating ?? firstRating;
+  const netDelta = lastRating - firstRating;
+  const firstDateLabel = points[0]?.dateLabel ?? "Start";
+  const lastDateLabel = points[points.length - 1]?.dateLabel ?? firstDateLabel;
+
   const ratings = points.map((p) => p.rating);
   const rawMin = Math.min(...ratings, 1050);
   const rawMax = Math.max(...ratings, 1500);
@@ -215,18 +214,7 @@ export function RatingGraph({
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-sm font-semibold text-primary">
-            Rating History
-          </h2>
-          <span
-            style={{ color: tier.colorHex }}
-            className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold"
-          >
-            {tier.title}
-          </span>
-        </div>
-
+        <h2 className="text-sm font-semibold text-primary">Rating History</h2>
         <span className="font-mono text-xs tabular-nums text-muted">
           {completedCount} rated duel{completedCount === 1 ? "" : "s"}
         </span>
@@ -285,21 +273,35 @@ export function RatingGraph({
                 {displayedPoint.dateLabel}
               </span>
             </div>
-          ) : (
+          ) : completedCount > 0 ? (
             <div className="flex flex-wrap items-center gap-2.5 text-muted">
               <span>
-                Peak{" "}
-                <strong className="tabular-nums text-primary">
-                  {peakRating}
+                Net{" "}
+                <strong
+                  className={`tabular-nums ${
+                    netDelta > 0
+                      ? "text-verdict-ac"
+                      : netDelta < 0
+                      ? "text-verdict-wa"
+                      : "text-primary"
+                  }`}
+                >
+                  {netDelta > 0 ? `+${netDelta}` : netDelta}
                 </strong>
               </span>
               <span>·</span>
-              <span>
-                Current{" "}
-                <strong className="tabular-nums text-amber-accent">
-                  {currentRating}
-                </strong>
+              <span className="tabular-nums">
+                {firstDateLabel === lastDateLabel
+                  ? firstDateLabel
+                  : `${firstDateLabel} – ${lastDateLabel}`}
               </span>
+            </div>
+          ) : (
+            <div className="text-muted">
+              Baseline{" "}
+              <strong className="tabular-nums text-primary">
+                {currentRating || BASE_RATING} Elo
+              </strong>
             </div>
           )}
 
@@ -323,10 +325,6 @@ export function RatingGraph({
               >
                 Clear
               </button>
-            ) : !displayedPoint ? (
-              <span className="text-muted/80">
-                Hover or tap a point to inspect
-              </span>
             ) : null}
           </div>
         </div>
@@ -339,6 +337,7 @@ export function RatingGraph({
             onPointerMove={handlePointerMove}
             onPointerDown={handlePointerDown}
             onPointerLeave={() => setActiveIndex(null)}
+            onClick={() => setPinnedIndex(null)}
             className="h-auto w-full touch-pan-y select-none"
             role="img"
             aria-label="Interactive duel rating progression graph"
@@ -389,8 +388,8 @@ export function RatingGraph({
                     x2={padLeft + plotW}
                     y2={y}
                     stroke="var(--border-subtle)"
+                    strokeOpacity="0.65"
                     strokeWidth="1"
-                    strokeDasharray="3 3"
                   />
                   <text
                     x={padLeft - 6}
@@ -418,23 +417,13 @@ export function RatingGraph({
 
             {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
 
-            {displayedCoord && (
-              <line
-                x1={displayedCoord.x}
-                y1={padTop}
-                x2={displayedCoord.x}
-                y2={padTop + plotH}
-                stroke="var(--border-strong)"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-              />
-            )}
-
             {points.length > 1 && (
               <polyline
                 fill="none"
                 stroke="var(--accent-secondary)"
                 strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 points={polylinePoints}
               />
             )}
@@ -494,7 +483,7 @@ export function RatingGraph({
               fontFamily="var(--font-mono)"
               fill="var(--text-muted)"
             >
-              {points[0]?.dateLabel}
+              {firstDateLabel}
             </text>
             {points.length > 1 && (
               <text
@@ -505,7 +494,7 @@ export function RatingGraph({
                 fontFamily="var(--font-mono)"
                 fill="var(--text-muted)"
               >
-                {points[points.length - 1]?.dateLabel}
+                {lastDateLabel}
               </text>
             )}
           </svg>

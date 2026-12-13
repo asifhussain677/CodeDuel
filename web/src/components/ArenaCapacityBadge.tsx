@@ -49,12 +49,19 @@ export function ArenaCapacityBadge() {
       : ratio >= 0.8
       ? "text-amber-accent border-amber-accent/40"
       : "text-muted border-border-subtle";
+  const dotClass =
+    capacity.active >= capacity.max
+      ? "bg-verdict-wa"
+      : ratio >= 0.8
+      ? "bg-amber-accent"
+      : "bg-muted";
 
   return (
     <span
       title="Active duels / arena capacity"
-      className={`inline-flex items-center rounded-md border bg-surface px-2.5 py-1 font-mono text-xs tabular-nums ${colorClass}`}
+      className={`inline-flex items-center gap-2 rounded-md border bg-canvas px-3 py-1.5 font-mono text-xs tabular-nums sm:text-[13px] ${colorClass}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
       {capacity.active}/{capacity.max} duels
     </span>
   );

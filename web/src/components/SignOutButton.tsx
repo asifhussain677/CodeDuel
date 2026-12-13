@@ -26,10 +26,14 @@ export function SignOutButton() {
       type="button"
       onClick={handleSignOut}
       disabled={loading}
-      className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-muted transition-colors duration-150 hover:border-border-strong hover:bg-elevated hover:text-primary disabled:opacity-50 cursor-pointer"
+      aria-label="Sign out"
+      title="Sign out"
+      className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:border-border-strong hover:bg-elevated hover:text-primary disabled:opacity-50 sm:px-3 cursor-pointer"
     >
-      <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-      {loading ? "Signing out" : "Sign out"}
+      <LogOut className="h-4 w-4" strokeWidth={1.75} />
+      <span className="hidden sm:inline">
+        {loading ? "Signing out" : "Sign out"}
+      </span>
     </button>
   );
 }

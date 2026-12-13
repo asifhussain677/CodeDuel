@@ -17,7 +17,7 @@ export function DifficultyBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium ${DIFFICULTY_STYLES[difficulty]}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs font-medium ${DIFFICULTY_STYLES[difficulty]}`}
     >
       {slot !== undefined && <span className="text-muted">Q{slot}</span>}
       {difficulty}
