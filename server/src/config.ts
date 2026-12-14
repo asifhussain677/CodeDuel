@@ -48,18 +48,23 @@ export interface AppConfig {
   leetcodeMinSpacingMs: number;
 }
 
+export function parseCorsOrigins(raw: string): string[] {
+  const origins = raw
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return origins.length > 0 ? origins : ["http://localhost:3000"];
+}
+
 export function loadConfig(): AppConfig {
   const parsed = envSchema.parse(process.env);
-  const corsOrigins = parsed.CORS_ORIGIN.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const corsOrigins = parseCorsOrigins(parsed.CORS_ORIGIN);
 
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
     trustProxy: parsed.TRUST_PROXY,
-    corsOrigins:
-      corsOrigins.length > 0 ? corsOrigins : ["http://localhost:3000"],
+    corsOrigins,
     supabaseUrl: parsed.SUPABASE_URL,
     supabaseServiceRoleKey: parsed.SUPABASE_SERVICE_ROLE_KEY,
     pollIntervalMs: parsed.POLL_INTERVAL_MS,

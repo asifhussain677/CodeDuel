@@ -1,7 +1,17 @@
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function getEngineUrl(): string {
-  return process.env.NEXT_PUBLIC_ENGINE_URL || "http://localhost:4000";
+  return (process.env.NEXT_PUBLIC_ENGINE_URL || "http://localhost:4000")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+function getUnreachableEngineMessage(): string {
+  const url = getEngineUrl();
+  if (url.includes("localhost") || url.includes("127.0.0.1")) {
+    return "Duel engine server is offline. Make sure server/ is running on port 4000.";
+  }
+  return "Unable to reach the duel engine server. It may be waking up — please try again in a few seconds.";
 }
 
 export interface EngineResponse<T> {
@@ -86,8 +96,7 @@ async function performEngineRequest<T>(
     return {
       ok: false,
       status: 0,
-      error:
-        "Duel engine server is offline. Make sure server/ is running on port 4000.",
+      error: getUnreachableEngineMessage(),
     };
   }
 }

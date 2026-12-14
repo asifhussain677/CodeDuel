@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { engineFetch } from "@/lib/engine";
 import type { Challenge, Profile } from "@/types/database";
 
 export interface ChallengeWithProfiles extends Challenge {
@@ -234,52 +235,25 @@ export function RealtimeArenaProvider({
         return { error: "Supabase is not configured." };
       }
 
-      const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        return { error: "Please sign in again to accept challenges." };
-      }
-
-      const engineUrl =
-        process.env.NEXT_PUBLIC_ENGINE_URL || "http://localhost:4000";
-
-      try {
-        const res = await fetch(
-          `${engineUrl}/api/challenges/${encodeURIComponent(challengeId)}/accept`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          }
-        );
-
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          match?: { id: string };
-        };
-
-        if (!res.ok) {
-          return {
-            error: body.error || `Failed to accept challenge (${res.status})`,
-          };
+      const res = await engineFetch<{ match?: { id: string } }>(
+        `/api/challenges/${encodeURIComponent(challengeId)}/accept`,
+        {
+          method: "POST",
+          requireAuth: true,
         }
+      );
 
-        if (body.match?.id) {
-          router.push(`/duel/${body.match.id}`);
-        }
-        await refreshChallenges();
-        return {};
-      } catch {
+      if (!res.ok) {
         return {
-          error:
-            "Duel engine server is offline. Accepting matches will activate once Phase 4's Node.js server is running.",
+          error: res.error || `Failed to accept challenge (${res.status})`,
         };
       }
+
+      if (res.data?.match?.id) {
+        router.push(`/duel/${res.data.match.id}`);
+      }
+      await refreshChallenges();
+      return {};
     },
     [refreshChallenges, router]
   );

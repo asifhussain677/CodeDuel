@@ -134,6 +134,17 @@ export function createApp({
   );
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const httpErr = err as { status?: number; statusCode?: number; type?: string; message?: string } | null;
+    const status = httpErr?.status ?? httpErr?.statusCode;
+    if (status === 413 || httpErr?.type === "entity.too.large") {
+      res.status(413).json({ error: "Request payload too large" });
+      return;
+    }
+    if (status === 400 || httpErr?.type === "entity.parse.failed") {
+      res.status(400).json({ error: "Invalid JSON request body" });
+      return;
+    }
+
     console.error("[Express Error]", err);
     res.status(500).json({
       error:
