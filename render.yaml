@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: codeduel-engine
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: POLL_INTERVAL_MS
+        value: "25000"
+      - key: PROBLEM_CACHE_TTL_HOURS
+        value: "24"
+      - key: MAX_ACTIVE_DUELS
+        value: "20"
+      - key: LEETCODE_RECENT_AC_CACHE_MS
+        value: "5000"
+      - key: LEETCODE_MAX_CONCURRENT
+        value: "2"
+      - key: LEETCODE_MIN_REQUEST_SPACING_MS
+        value: "200"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
